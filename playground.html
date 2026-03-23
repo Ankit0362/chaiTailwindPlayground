@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ChaiTailwind Play</title>
+    <script src="https://unpkg.com/monaco-editor@0.45.0/min/vs/loader.js"></script>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: system-ui, sans-serif;
+        background: #0f172a;
+        color: #f8fafc;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        background: #1e293b;
+        padding: 12px 24px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #334155;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #38bdf8;
+      }
+      .btn {
+        background: #2563eb;
+        color: white;
+        border: none;
+        padding: 6px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.9rem;
+      }
+      .btn:hover {
+        background: #1d4ed8;
+      }
+      select {
+        background: #334155;
+        color: white;
+        border: 1px solid #475569;
+        padding: 6px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      .ctrl {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .main {
+        display: flex;
+        flex: 1;
+        overflow: hidden;
+        flex-direction: row;
+      }
+      #ed {
+        height: 100%;
+        width: 50%;
+      }
+      .drag {
+        width: 6px;
+        background-color: #1e293b;
+        cursor: col-resize;
+        flex-shrink: 0;
+        background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAeCAYAAADkftS9AAAAIklEQVQoU2M4c+bMfxAGAgYYmwGrIIiDjrELjpo5aiZeMwF+yNnOs5KSvgAAAABJRU5ErkJggg==");
+        background-repeat: no-repeat;
+        background-position: center;
+        z-index: 50;
+      }
+      .drag:hover {
+        background-color: #38bdf8;
+      }
+      #pw {
+        height: 100%;
+        width: calc(50% - 6px);
+        background: #ffffff;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+      }
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+      }
+      .mobile iframe {
+        width: 375px;
+        height: 667px;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        border-radius: 8px;
+      }
+      .tablet iframe {
+        width: 768px;
+        height: 1024px;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>⚡ ChaiTailwind Play</h1>
+      <div class="ctrl">
+        <button class="btn" onclick="cpy()">Copy</button>
+        <select onchange="dev(this.value)">
+          <option value="desktop">Desktop</option>
+
+          <option value="mobile">Mobile</option>
+        </select>
+        <select onchange="tpl(this.value)">
+          <option value="">Templates</option>
+          <option value="button">Button</option>
+          <option value="card">Card</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="main">
+      <div id="ed"></div>
+      <div class="drag" id="drg"></div>
+      <div id="pw">
+        <iframe id="frm"></iframe>
+      </div>
+    </div>
+
+    <script>
+      let e;
+      let dg = false;
+      let d = document.getElementById("drg");
+      let p = document.getElementById("pw");
+      let edP = document.getElementById("ed");
+
+      d.addEventListener("mousedown", () => {
+        dg = true;
+        document.body.style.cursor = "col-resize";
+        p.style.pointerEvents = "none";
+      });
+
+      document.addEventListener("mousemove", (ev) => {
+        if (!dg) return;
+        let w = (ev.clientX / window.innerWidth) * 100;
+        if (w > 15 && w < 85) {
+          edP.style.width = w + "%";
+          p.style.width = `calc(${100 - w}% - 6px)`;
+        }
+      });
+
+      document.addEventListener("mouseup", () => {
+        dg = false;
+        document.body.style.cursor = "default";
+        p.style.pointerEvents = "auto";
+      });
+
+      function db(f, t) {
+        let r;
+        return () => {
+          clearTimeout(r);
+          r = setTimeout(f, t);
+        };
+      }
+
+      let dbr = db(rn, 400);
+
+      require.config({
+        paths: { vs: "https://unpkg.com/monaco-editor@0.45.0/min/vs" },
+      });
+
+      require(["vs/editor/editor.main"], () => {
+        let sv = localStorage.getItem("chai_c");
+        let iv = sv
+          ? sv
+          : `<div class="chai-bg-slate-900 chai-min-h-screen chai-flex chai-items-center chai-justify-center">\n  <div class="chai-bg-white chai-p-8 chai-rounded-xl chai-shadow-lg">\n    <h2 class="chai-text-2xl chai-font-bold chai-text-blue-600 chai-mb-4">\n      ChaiTailwind is Active\n    </h2>\n    <p class="chai-text-gray-600">\n      Start building your UI right here.\n    </p>\n  </div>\n</div>`;
+
+        e = monaco.editor.create(document.getElementById("ed"), {
+          value: iv,
+          language: "html",
+          theme: "vs-dark",
+          minimap: { enabled: false },
+          fontSize: 14,
+          padding: { top: 16 },
+          wordWrap: "on",
+          formatOnPaste: true,
+          automaticLayout: true,
+        });
+
+        let u = [
+          "chai-flex",
+          "chai-grid",
+          "chai-rounded",
+          "chai-rounded-xl",
+          "chai-shadow",
+          "chai-shadow-lg",
+          "chai-items-center",
+          "chai-justify-center",
+          "chai-min-h-screen",
+          "chai-font-bold",
+          "chai-text-2xl",
+          "chai-mb-4",
+          "chai-text-gray-600",
+        ];
+        let c = ["slate", "gray", "red", "blue", "green", "white", "black"];
+        let xW = [
+          "100",
+          "200",
+          "300",
+          "400",
+          "500",
+          "600",
+          "700",
+          "800",
+          "900",
+        ];
+        let s = ["0", "1", "2", "3", "4", "5", "6", "8", "10", "12", "16"];
+
+        c.forEach((x) => {
+          if (x === "white" || x === "black") {
+            u.push(`chai-bg-${x}`, `chai-text-${x}`);
+            return;
+          }
+          xW.forEach((y) => {
+            u.push(`chai-bg-${x}-${y}`);
+            u.push(`chai-text-${x}-${y}`);
+          });
+        });
+
+        s.forEach((x) => {
+          u.push(
+            `chai-p-${x}`,
+            `chai-m-${x}`,
+            `chai-px-${x}`,
+            `chai-py-${x}`,
+            `chai-mt-${x}`,
+            `chai-mb-${x}`,
+          );
+        });
+
+        monaco.languages.registerCompletionItemProvider("html", {
+          triggerCharacters: ["-", " "],
+          provideCompletionItems: (m, pPos) => {
+            let tx = m.getValueInRange({
+              startLineNumber: pPos.lineNumber,
+              startColumn: 1,
+              endLineNumber: pPos.lineNumber,
+              endColumn: pPos.column,
+            });
+
+            if (!/class\s*=\s*["'][^"']*$/.test(tx)) return { suggestions: [] };
+
+            return {
+              suggestions: u.map((i) => ({
+                label: i,
+                kind: monaco.languages.CompletionItemKind.Keyword,
+                insertText: i,
+              })),
+            };
+          },
+        });
+
+        e.onDidChangeModelContent(() => {
+          localStorage.setItem("chai_c", e.getValue());
+          dbr();
+        });
+
+        ld();
+        rn();
+      });
+
+      function fmt() {
+        e.getAction("editor.action.formatDocument").run();
+      }
+
+      function rn() {
+        let v = e.getValue();
+        let f = document.getElementById("frm");
+        let h = `<style>body{margin:0; font-family: sans-serif;}</style>${v}<script src="chai.js"><\/script><script>setTimeout(()=>{if(window.ChaiTailwind)window.ChaiTailwind.init();},50);<\/script>`;
+        f.srcdoc = h;
+      }
+
+      function cpy() {
+        navigator.clipboard.writeText(e.getValue());
+        alert("Copied");
+      }
+
+      function dev(x) {
+        document.getElementById("pw").className = x;
+      }
+
+      function tpl(x) {
+        let t = {
+          button: `<div class="chai-min-h-screen chai-flex chai-items-center chai-justify-center chai-bg-slate-100">\n  <button class="chai-bg-green-500 chai-text-white chai-px-6 chai-py-3 chai-rounded chai-font-bold chai-shadow-lg">\n    Click Me\n  </button>\n</div>`,
+          card: `<div class="chai-min-h-screen chai-flex chai-items-center chai-justify-center chai-bg-slate-100">\n  <div class="chai-bg-white chai-p-6 chai-rounded-xl chai-shadow-lg">\n    <h2 class="chai-text-xl chai-font-bold chai-mb-2">Card Title</h2>\n    <p class="chai-text-gray-600">This is a simple card.</p>\n  </div>\n</div>`,
+        };
+
+        if (t[x]) {
+          e.setValue(t[x]);
+          fmt();
+        }
+      }
+
+      function ld() {
+        let pUrl = new URLSearchParams(location.search);
+        let cUrl = pUrl.get("code");
+        if (cUrl) {
+          e.setValue(atob(cUrl));
+        }
+      }
+    </script>
+  </body>
+</html>
